@@ -1,0 +1,618 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#2E1B2A">
+<title>Fil de séance — supervision terrain</title>
+<link rel="manifest" href="manifest.webmanifest">
+<style>
+:root{
+  --prune-fond:#2E1B2A;
+  --prune-carte:#3B2436;
+  --prune-clair:#57394F;
+  --terracotta:#C96A4B;
+  --terracotta-vif:#E08260;
+  --sable:#EDE0D4;
+  --sable-attenue:#B49F94;
+  --rail:#6B4560;
+  --radius:14px;
+  --sans:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+  --serif:"Iowan Old Style","Palatino Linotype",Palatino,"Book Antiqua",Georgia,serif;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;padding:0;height:100%}
+body{
+  background:var(--prune-fond);
+  color:var(--sable);
+  font-family:var(--sans);
+  font-size:16px;
+  line-height:1.45;
+  overscroll-behavior-y:contain;
+}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer;border:none;background:none}
+
+/* ---------- structure ---------- */
+.ecran{display:none;flex-direction:column;min-height:100dvh}
+.ecran.actif{display:flex}
+header.barre{
+  position:sticky;top:0;z-index:20;
+  background:linear-gradient(var(--prune-fond) 78%,rgba(46,27,42,0));
+  padding:calc(env(safe-area-inset-top) + 12px) 16px 12px;
+}
+.barre-ligne{display:flex;align-items:center;gap:12px}
+.barre h1{
+  font-family:var(--serif);font-weight:600;font-size:20px;margin:0;
+  letter-spacing:.2px;flex:1;min-width:0;
+  overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+}
+.eyebrow{
+  font-size:11px;letter-spacing:.18em;text-transform:uppercase;
+  color:var(--sable-attenue);margin:0 0 2px;
+}
+main{flex:1;padding:0 16px 128px}
+
+/* ---------- boutons ---------- */
+.btn{
+  display:inline-flex;align-items:center;justify-content:center;gap:8px;
+  min-height:52px;padding:0 20px;border-radius:var(--radius);
+  background:var(--terracotta);color:#fff;font-weight:600;
+  transition:transform .12s ease,background .12s ease;
+}
+.btn:active{transform:scale(.98);background:var(--terracotta-vif)}
+.btn.large{width:100%;font-size:17px}
+.btn.fantome{background:transparent;border:1px solid var(--prune-clair);color:var(--sable)}
+.btn.fantome:active{background:var(--prune-clair)}
+.btn.discret{min-height:40px;padding:0 14px;font-size:14px;font-weight:500;
+  background:var(--prune-carte);color:var(--sable-attenue)}
+.icone{
+  width:44px;height:44px;border-radius:12px;flex:0 0 auto;
+  display:grid;place-items:center;background:var(--prune-carte);
+  color:var(--sable);font-size:20px;
+}
+.icone:active{background:var(--prune-clair)}
+
+/* ---------- formulaire ---------- */
+label.champ{display:block;margin:18px 0 0}
+label.champ span{
+  display:block;font-size:12px;letter-spacing:.1em;text-transform:uppercase;
+  color:var(--sable-attenue);margin-bottom:6px;
+}
+input[type=text],input[type=date],select,textarea{
+  width:100%;background:var(--prune-carte);border:1px solid transparent;
+  border-radius:var(--radius);padding:14px;outline:none;
+}
+input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-visible{
+  border-color:var(--terracotta-vif);
+  box-shadow:0 0 0 3px rgba(224,130,96,.35);
+}
+textarea{resize:vertical;min-height:120px;line-height:1.5}
+select{appearance:none;background-image:linear-gradient(45deg,transparent 50%,var(--sable-attenue) 50%),linear-gradient(135deg,var(--sable-attenue) 50%,transparent 50%);
+  background-position:calc(100% - 20px) 22px,calc(100% - 14px) 22px;
+  background-size:6px 6px,6px 6px;background-repeat:no-repeat}
+
+/* ---------- liste des séances ---------- */
+.vide{
+  margin-top:56px;text-align:center;color:var(--sable-attenue);
+}
+.vide p{max-width:34ch;margin:0 auto 24px}
+.carte-seance{
+  display:block;width:100%;text-align:left;background:var(--prune-carte);
+  border-radius:var(--radius);padding:16px;margin-top:12px;
+  border-left:3px solid var(--terracotta);
+}
+.carte-seance:active{background:var(--prune-clair)}
+.carte-seance h2{font-family:var(--serif);font-size:18px;margin:0 0 4px;font-weight:600}
+.carte-seance .meta{font-size:13px;color:var(--sable-attenue)}
+.pastille{
+  display:inline-block;font-size:11px;letter-spacing:.1em;text-transform:uppercase;
+  background:var(--prune-clair);color:var(--sable);border-radius:99px;
+  padding:3px 10px;margin-right:6px;
+}
+
+/* ---------- signature : le fil de séance ---------- */
+.fil{position:relative;margin-top:8px;padding-left:26px}
+.fil::before{
+  content:"";position:absolute;left:7px;top:6px;bottom:6px;width:2px;
+  background:linear-gradient(var(--rail),var(--prune-carte));
+}
+.note{position:relative;margin-bottom:14px}
+.note::before{
+  content:"";position:absolute;left:-23px;top:14px;
+  width:10px;height:10px;border-radius:50%;
+  background:var(--terracotta);box-shadow:0 0 0 4px var(--prune-fond);
+}
+.note[data-type="Verbatim"]::before{background:var(--sable)}
+.note[data-type="Préconisation"]::before{background:#7FB08A}
+.note[data-type="À reprendre"]::before{background:#E0B15F}
+.note-corps{
+  background:var(--prune-carte);border-radius:var(--radius);padding:12px 14px;
+}
+.note-tete{display:flex;align-items:baseline;gap:8px;margin-bottom:6px}
+.note-heure{
+  font-variant-numeric:tabular-nums;font-size:13px;color:var(--terracotta-vif);
+  font-weight:600;letter-spacing:.02em;
+}
+.note-type{font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--sable-attenue)}
+.note-texte{white-space:pre-wrap;word-wrap:break-word}
+.note-actions{display:flex;gap:6px;margin-top:10px}
+.note-actions button{font-size:13px;color:var(--sable-attenue);padding:6px 10px;border-radius:8px}
+.note-actions button:active{background:var(--prune-clair)}
+
+/* ---------- zone de saisie ---------- */
+.composeur{
+  position:fixed;left:0;right:0;bottom:0;z-index:30;
+  background:var(--prune-carte);
+  border-top:1px solid var(--prune-clair);
+  padding:10px 12px calc(env(safe-area-inset-bottom) + 10px);
+  box-shadow:0 -8px 24px rgba(0,0,0,.35);
+}
+.types{display:flex;gap:6px;overflow-x:auto;padding-bottom:8px;scrollbar-width:none}
+.types::-webkit-scrollbar{display:none}
+.type{
+  flex:0 0 auto;padding:8px 14px;border-radius:99px;font-size:14px;
+  background:var(--prune-fond);color:var(--sable-attenue);white-space:nowrap;
+}
+.type[aria-pressed="true"]{background:var(--terracotta);color:#fff;font-weight:600}
+.saisie-ligne{display:flex;gap:8px;align-items:flex-end}
+.saisie-ligne textarea{min-height:52px;max-height:40dvh;padding:14px}
+.envoyer{
+  width:52px;height:52px;flex:0 0 auto;border-radius:var(--radius);
+  background:var(--terracotta);color:#fff;font-size:22px;display:grid;place-items:center;
+}
+.envoyer:active{background:var(--terracotta-vif)}
+.envoyer[disabled]{background:var(--prune-clair);color:var(--sable-attenue)}
+
+/* ---------- divers ---------- */
+.etat{
+  font-size:12px;color:var(--sable-attenue);text-align:center;
+  padding:4px 0 10px;min-height:20px;
+}
+.etat.ok{color:#8FBF9A}
+.etat.alerte{color:#E0B15F}
+.rangee{display:flex;gap:10px;margin-top:12px}
+.rangee>*{flex:1}
+.bloc{background:var(--prune-carte);border-radius:var(--radius);padding:16px;margin-top:16px}
+.bloc h3{font-family:var(--serif);font-size:17px;margin:0 0 6px;font-weight:600}
+.bloc p{margin:0 0 14px;font-size:14px;color:var(--sable-attenue)}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+
+<!-- ============ ÉCRAN 1 : séances ============ -->
+<section id="ecran-seances" class="ecran actif">
+  <header class="barre">
+    <p class="eyebrow">Supervision terrain</p>
+    <div class="barre-ligne">
+      <h1>Mes séances</h1>
+      <button class="icone" id="btn-importer" title="Importer un fichier de séance" aria-label="Importer un fichier de séance">⤓</button>
+    </div>
+  </header>
+  <main>
+    <div id="liste-seances"></div>
+    <div class="vide" id="aucune-seance">
+      <p>Aucune séance enregistrée. Créez-en une en arrivant dans l'établissement.</p>
+    </div>
+  </main>
+  <div class="composeur">
+    <button class="btn large" id="btn-nouvelle">Nouvelle séance</button>
+  </div>
+</section>
+
+<!-- ============ ÉCRAN 2 : en-tête de séance ============ -->
+<section id="ecran-entete" class="ecran">
+  <header class="barre">
+    <div class="barre-ligne">
+      <button class="icone" id="btn-retour-entete" aria-label="Retour">←</button>
+      <h1>En-tête de séance</h1>
+    </div>
+  </header>
+  <main>
+    <label class="champ"><span>Établissement</span>
+      <input type="text" id="f-etablissement" placeholder="IME, SESSAD, ESMS…" autocomplete="off"></label>
+    <label class="champ"><span>Module</span>
+      <select id="f-module">
+        <option>Formavision</option>
+        <option>Éducateurs libéraux</option>
+      </select></label>
+    <label class="champ"><span>Date</span>
+      <input type="date" id="f-date"></label>
+    <label class="champ"><span>Équipe / professionnels présents</span>
+      <input type="text" id="f-equipe" placeholder="Fonctions, prénoms" autocomplete="off"></label>
+    <label class="champ"><span>Situation ou objet de la supervision</span>
+      <textarea id="f-objet" rows="3" placeholder="Bénéficiaire concerné, demande de l'équipe, point de suivi…"></textarea></label>
+    <label class="champ"><span>Numéro de CR (facultatif)</span>
+      <input type="text" id="f-cr" placeholder="16" inputmode="numeric" autocomplete="off"></label>
+  </main>
+  <div class="composeur">
+    <button class="btn large" id="btn-ouvrir-fil">Commencer la prise de notes</button>
+  </div>
+</section>
+
+<!-- ============ ÉCRAN 3 : le fil ============ -->
+<section id="ecran-fil" class="ecran">
+  <header class="barre">
+    <div class="barre-ligne">
+      <button class="icone" id="btn-retour-fil" aria-label="Retour aux séances">←</button>
+      <h1 id="titre-fil">Séance</h1>
+      <button class="icone" id="btn-entete" aria-label="Modifier l'en-tête">✎</button>
+      <button class="icone" id="btn-exporter" aria-label="Exporter la séance">↑</button>
+    </div>
+    <p class="etat" id="etat-sauvegarde"></p>
+  </header>
+  <main>
+    <div class="fil" id="fil"></div>
+    <div class="vide" id="fil-vide">
+      <p>Le fil est vide. Choisissez un type de note en bas de l'écran et écrivez : l'heure est enregistrée automatiquement.</p>
+    </div>
+  </main>
+  <div class="composeur">
+    <div class="types" id="types" role="group" aria-label="Type de note"></div>
+    <div class="saisie-ligne">
+      <textarea id="saisie" rows="1" placeholder="Note…" aria-label="Texte de la note"></textarea>
+      <button class="envoyer" id="btn-ajouter" aria-label="Ajouter la note" disabled>↵</button>
+    </div>
+  </div>
+</section>
+
+<!-- ============ ÉCRAN 4 : export ============ -->
+<section id="ecran-export" class="ecran">
+  <header class="barre">
+    <div class="barre-ligne">
+      <button class="icone" id="btn-retour-export" aria-label="Retour">←</button>
+      <h1>Exporter la séance</h1>
+    </div>
+  </header>
+  <main>
+    <div class="bloc">
+      <h3>Fichier de séance (.json)</h3>
+      <p>Format à réimporter dans l'application PC pour alimenter le compte rendu. Conserve les horodatages et les types de notes.</p>
+      <button class="btn large" id="btn-json">Télécharger le .json</button>
+    </div>
+    <div class="bloc">
+      <h3>Texte mis en forme</h3>
+      <p>Version lisible, à coller dans un mail ou un document si vous rédigez directement.</p>
+      <div class="rangee">
+        <button class="btn fantome" id="btn-copier">Copier</button>
+        <button class="btn fantome" id="btn-partager">Partager</button>
+      </div>
+    </div>
+    <div class="bloc">
+      <h3>Supprimer la séance</h3>
+      <p>À faire seulement après avoir récupéré le fichier sur le PC. La suppression est définitive.</p>
+      <button class="btn fantome" id="btn-supprimer">Supprimer</button>
+    </div>
+    <p class="etat" id="etat-export"></p>
+  </main>
+</section>
+
+<input type="file" id="fichier-import" accept=".json,application/json" hidden>
+
+<script>
+"use strict";
+
+/* ---------- stockage : localStorage avec repli mémoire ---------- */
+const Stockage = (() => {
+  let dispo = true;
+  try { localStorage.setItem("__test__","1"); localStorage.removeItem("__test__"); }
+  catch(e){ dispo = false; }
+  const memoire = {};
+  return {
+    dispo,
+    lire(cle){ try { return dispo ? localStorage.getItem(cle) : (memoire[cle] ?? null); } catch(e){ return memoire[cle] ?? null; } },
+    ecrire(cle,val){ try { if(dispo) localStorage.setItem(cle,val); else memoire[cle]=val; return true; } catch(e){ memoire[cle]=val; return false; } }
+  };
+})();
+
+const CLE = "supervision.seances.v1";
+const TYPES = ["Observation","Verbatim","Interaction équipe","Environnement","À reprendre","Préconisation","Question"];
+
+let seances = [];
+let idCourant = null;
+let typeCourant = TYPES[0];
+
+/* ---------- persistance ---------- */
+function charger(){
+  const brut = Stockage.lire(CLE);
+  if(!brut) return [];
+  try { const d = JSON.parse(brut); return Array.isArray(d) ? d : []; }
+  catch(e){ return []; }
+}
+function enregistrer(){
+  const ok = Stockage.ecrire(CLE, JSON.stringify(seances));
+  const etat = document.getElementById("etat-sauvegarde");
+  if(!etat) return;
+  if(ok){
+    etat.textContent = "Enregistré sur l'appareil";
+    etat.className = "etat ok";
+  } else {
+    etat.textContent = "Enregistrement impossible — exportez la séance sans attendre";
+    etat.className = "etat alerte";
+  }
+}
+const seanceCourante = () => seances.find(s => s.id === idCourant);
+
+/* ---------- navigation ---------- */
+function afficher(id){
+  document.querySelectorAll(".ecran").forEach(e => e.classList.toggle("actif", e.id === id));
+  window.scrollTo(0,0);
+}
+
+/* ---------- écran séances ---------- */
+function rendreSeances(){
+  const liste = document.getElementById("liste-seances");
+  liste.innerHTML = "";
+  const triees = [...seances].sort((a,b) => (b.date || "").localeCompare(a.date || "") || b.id - a.id);
+  triees.forEach(s => {
+    const carte = document.createElement("button");
+    carte.className = "carte-seance";
+    const titre = document.createElement("h2");
+    titre.textContent = s.etablissement || "Établissement à préciser";
+    const meta = document.createElement("div");
+    meta.className = "meta";
+    const past = document.createElement("span");
+    past.className = "pastille";
+    past.textContent = s.module || "—";
+    meta.appendChild(past);
+    meta.appendChild(document.createTextNode(
+      `${dateLisible(s.date)} · ${s.notes.length} note${s.notes.length > 1 ? "s" : ""}`
+    ));
+    carte.append(titre, meta);
+    carte.addEventListener("click", () => { idCourant = s.id; ouvrirFil(); });
+    liste.appendChild(carte);
+  });
+  document.getElementById("aucune-seance").style.display = seances.length ? "none" : "block";
+}
+function dateLisible(iso){
+  if(!iso) return "date non renseignée";
+  const [a,m,j] = iso.split("-");
+  return `${j}/${m}/${a}`;
+}
+
+/* ---------- en-tête ---------- */
+function ouvrirEntete(nouvelle){
+  if(nouvelle){
+    const s = {
+      id: Date.now(),
+      etablissement: "", module: "Formavision",
+      date: new Date().toISOString().slice(0,10),
+      equipe: "", objet: "", numeroCR: "", notes: []
+    };
+    seances.push(s);
+    idCourant = s.id;
+    enregistrer();
+  }
+  const s = seanceCourante();
+  document.getElementById("f-etablissement").value = s.etablissement;
+  document.getElementById("f-module").value = s.module;
+  document.getElementById("f-date").value = s.date;
+  document.getElementById("f-equipe").value = s.equipe;
+  document.getElementById("f-objet").value = s.objet;
+  document.getElementById("f-cr").value = s.numeroCR;
+  afficher("ecran-entete");
+}
+function lireEntete(){
+  const s = seanceCourante();
+  if(!s) return;
+  s.etablissement = document.getElementById("f-etablissement").value.trim();
+  s.module = document.getElementById("f-module").value;
+  s.date = document.getElementById("f-date").value;
+  s.equipe = document.getElementById("f-equipe").value.trim();
+  s.objet = document.getElementById("f-objet").value.trim();
+  s.numeroCR = document.getElementById("f-cr").value.trim();
+  enregistrer();
+}
+
+/* ---------- fil ---------- */
+function ouvrirFil(){
+  const s = seanceCourante();
+  if(!s){ afficher("ecran-seances"); return; }
+  document.getElementById("titre-fil").textContent = s.etablissement || "Séance";
+  rendreFil();
+  afficher("ecran-fil");
+  document.getElementById("etat-sauvegarde").textContent = "";
+}
+function rendreTypes(){
+  const zone = document.getElementById("types");
+  zone.innerHTML = "";
+  TYPES.forEach(t => {
+    const b = document.createElement("button");
+    b.className = "type";
+    b.textContent = t;
+    b.setAttribute("aria-pressed", String(t === typeCourant));
+    b.addEventListener("click", () => { typeCourant = t; rendreTypes(); document.getElementById("saisie").focus(); });
+    zone.appendChild(b);
+  });
+}
+function rendreFil(){
+  const s = seanceCourante();
+  const fil = document.getElementById("fil");
+  fil.innerHTML = "";
+  [...s.notes].reverse().forEach(n => {
+    const bloc = document.createElement("article");
+    bloc.className = "note";
+    bloc.dataset.type = n.type;
+
+    const corps = document.createElement("div");
+    corps.className = "note-corps";
+
+    const tete = document.createElement("div");
+    tete.className = "note-tete";
+    const h = document.createElement("span");
+    h.className = "note-heure";
+    h.textContent = n.heure;
+    const ty = document.createElement("span");
+    ty.className = "note-type";
+    ty.textContent = n.type;
+    tete.append(h, ty);
+
+    const txt = document.createElement("div");
+    txt.className = "note-texte";
+    txt.textContent = n.texte;
+
+    const actions = document.createElement("div");
+    actions.className = "note-actions";
+    const modifier = document.createElement("button");
+    modifier.textContent = "Modifier";
+    modifier.addEventListener("click", () => modifierNote(n.id));
+    const supprimer = document.createElement("button");
+    supprimer.textContent = "Supprimer";
+    supprimer.addEventListener("click", () => supprimerNote(n.id));
+    actions.append(modifier, supprimer);
+
+    corps.append(tete, txt, actions);
+    bloc.appendChild(corps);
+    fil.appendChild(bloc);
+  });
+  document.getElementById("fil-vide").style.display = s.notes.length ? "none" : "block";
+}
+function ajouterNote(){
+  const zone = document.getElementById("saisie");
+  const texte = zone.value.trim();
+  if(!texte) return;
+  const maintenant = new Date();
+  seanceCourante().notes.push({
+    id: Date.now(),
+    type: typeCourant,
+    heure: maintenant.toTimeString().slice(0,5),
+    horodatage: maintenant.toISOString(),
+    texte
+  });
+  zone.value = "";
+  zone.style.height = "auto";
+  document.getElementById("btn-ajouter").disabled = true;
+  enregistrer();
+  rendreFil();
+}
+function modifierNote(id){
+  const s = seanceCourante();
+  const n = s.notes.find(x => x.id === id);
+  const nouveau = prompt("Modifier la note", n.texte);
+  if(nouveau === null) return;
+  n.texte = nouveau.trim();
+  if(!n.texte) s.notes = s.notes.filter(x => x.id !== id);
+  enregistrer();
+  rendreFil();
+}
+function supprimerNote(id){
+  if(!confirm("Supprimer cette note ?")) return;
+  const s = seanceCourante();
+  s.notes = s.notes.filter(x => x.id !== id);
+  enregistrer();
+  rendreFil();
+}
+
+/* ---------- export ---------- */
+function nomFichier(s){
+  const etab = (s.etablissement || "seance").normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-zA-Z0-9]+/g,"-").toLowerCase();
+  return `supervision_${etab}_${s.date || "sans-date"}.json`;
+}
+function texteSeance(s){
+  const l = [];
+  l.push(`SUPERVISION — ${s.etablissement || "établissement non renseigné"}`);
+  l.push(`Module : ${s.module}`);
+  l.push(`Date : ${dateLisible(s.date)}`);
+  if(s.numeroCR) l.push(`CR n°${s.numeroCR}`);
+  if(s.equipe) l.push(`Présents : ${s.equipe}`);
+  if(s.objet) l.push(`Objet : ${s.objet}`);
+  l.push("");
+  l.push("NOTES DE SÉANCE");
+  s.notes.forEach(n => l.push(`${n.heure} — [${n.type}] ${n.texte}`));
+  return l.join("\n");
+}
+function telechargerJSON(){
+  const s = seanceCourante();
+  const blob = new Blob([JSON.stringify(s, null, 2)], {type:"application/json"});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url; a.download = nomFichier(s);
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 2000);
+  message("Fichier généré. Récupérez-le dans vos téléchargements.");
+}
+function message(txt){
+  const e = document.getElementById("etat-export");
+  e.textContent = txt;
+  e.className = "etat ok";
+}
+
+/* ---------- import ---------- */
+function importer(fichier){
+  const lecteur = new FileReader();
+  lecteur.onload = () => {
+    try {
+      const d = JSON.parse(lecteur.result);
+      if(!d || !Array.isArray(d.notes)) throw new Error("format");
+      d.id = Date.now();
+      seances.push(d);
+      enregistrer();
+      rendreSeances();
+    } catch(e){
+      alert("Fichier illisible. Attendu : un fichier .json exporté par cette application.");
+    }
+  };
+  lecteur.readAsText(fichier);
+}
+
+/* ---------- branchements ---------- */
+document.getElementById("btn-nouvelle").addEventListener("click", () => ouvrirEntete(true));
+document.getElementById("btn-retour-entete").addEventListener("click", () => { lireEntete(); rendreSeances(); afficher("ecran-seances"); });
+document.getElementById("btn-ouvrir-fil").addEventListener("click", () => { lireEntete(); ouvrirFil(); });
+document.getElementById("btn-retour-fil").addEventListener("click", () => { rendreSeances(); afficher("ecran-seances"); });
+document.getElementById("btn-entete").addEventListener("click", () => ouvrirEntete(false));
+document.getElementById("btn-exporter").addEventListener("click", () => { document.getElementById("etat-export").textContent=""; afficher("ecran-export"); });
+document.getElementById("btn-retour-export").addEventListener("click", ouvrirFil);
+document.getElementById("btn-json").addEventListener("click", telechargerJSON);
+
+document.getElementById("btn-copier").addEventListener("click", async () => {
+  const t = texteSeance(seanceCourante());
+  try { await navigator.clipboard.writeText(t); message("Texte copié."); }
+  catch(e){ message("Copie refusée par le navigateur. Utilisez Partager."); }
+});
+document.getElementById("btn-partager").addEventListener("click", async () => {
+  const s = seanceCourante();
+  if(!navigator.share){ message("Le partage n'est pas disponible sur cet appareil."); return; }
+  try { await navigator.share({title:`Supervision ${s.etablissement}`, text: texteSeance(s)}); }
+  catch(e){ /* partage annulé */ }
+});
+document.getElementById("btn-supprimer").addEventListener("click", () => {
+  if(!confirm("Supprimer définitivement cette séance et toutes ses notes ?")) return;
+  seances = seances.filter(s => s.id !== idCourant);
+  idCourant = null;
+  enregistrer();
+  rendreSeances();
+  afficher("ecran-seances");
+});
+document.getElementById("btn-importer").addEventListener("click", () => document.getElementById("fichier-import").click());
+document.getElementById("fichier-import").addEventListener("change", e => {
+  if(e.target.files[0]) importer(e.target.files[0]);
+  e.target.value = "";
+});
+
+const saisie = document.getElementById("saisie");
+saisie.addEventListener("input", () => {
+  document.getElementById("btn-ajouter").disabled = !saisie.value.trim();
+  saisie.style.height = "auto";
+  saisie.style.height = Math.min(saisie.scrollHeight, window.innerHeight * 0.4) + "px";
+});
+document.getElementById("btn-ajouter").addEventListener("click", ajouterNote);
+
+/* ---------- démarrage ---------- */
+seances = charger();
+rendreTypes();
+rendreSeances();
+if(!Stockage.dispo){
+  const e = document.getElementById("aucune-seance");
+  e.insertAdjacentHTML("beforeend","<p>Le stockage local est bloqué dans ce navigateur : les notes ne survivront pas à la fermeture. Exportez chaque séance avant de quitter.</p>");
+}
+if("serviceWorker" in navigator && location.protocol.startsWith("http")){
+  navigator.serviceWorker.register("sw.js").catch(() => {});
+}
+window.addEventListener("beforeunload", e => {
+  if(saisie.value.trim()){ e.preventDefault(); e.returnValue = ""; }
+});
+</script>
+</body>
+</html>
