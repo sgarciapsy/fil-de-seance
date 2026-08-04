@@ -1,4 +1,4 @@
-const CACHE = "fil-seance-v3";
+const CACHE = "fil-seance-v4";
 const FICHIERS = ["./", "./index.html", "./manifest.webmanifest", "./icone-192.png", "./icone-512.png", "./icone-apple-180.png", "./icone-maskable-512.png"];
 
 self.addEventListener("install", e => {
